@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { KnowledgeBase, Note, NoteTreeNode, AppConfig } from '../types';
+import type { ThemeConfig } from '../types/theme';
+import { DEFAULT_THEME } from '../types/theme';
 
 interface AppState {
   // 知识库
@@ -27,6 +29,10 @@ interface AppState {
   hasUnsavedChanges: boolean;
   setHasUnsavedChanges: (hasChanges: boolean) => void;
 
+  // 主题配置
+  themeConfig: ThemeConfig;
+  setThemeConfig: (config: ThemeConfig) => void;
+
   // 加载和错误状态
   isLoading: boolean;
   setIsLoading: (loading: boolean) => void;
@@ -45,6 +51,7 @@ const initialState = {
   viewMode: 'tree' as const,
   editorContent: '',
   hasUnsavedChanges: false,
+  themeConfig: DEFAULT_THEME,
   isLoading: false,
   error: null,
 };
@@ -74,6 +81,9 @@ export const useAppStore = create<AppState>()(
 
       setHasUnsavedChanges: (hasChanges) =>
         set({ hasUnsavedChanges: hasChanges }),
+
+      setThemeConfig: (config) =>
+        set({ themeConfig: config }),
 
       setIsLoading: (loading) =>
         set({ isLoading: loading }),

@@ -12,7 +12,8 @@ NanoNote 是一个基于浏览器的个人笔记软件，采用纯前端架构�
 | 前端框架 | React | 19.x | 组件化开发 |
 | 语言 | TypeScript | 5.x | 类型安全 |
 | 状态管理 | Zustand | 5.x | 轻量级状态管理 |
-| Markdown编辑器 | Toast UI Editor | 3.x | 支持 WYSIWYG 和 Markdown 双模式 |
+| Markdown编辑器 | Toast UI Editor | 3.x | 支持 WYSIWYG 模式，可自定义主题 |
+| 主题系统 | CSS 变量 | - | 动态主题切换，实时预览 |
 | 样式 | Tailwind CSS | 4.x | 原子化 CSS |
 | 图标 | Lucide React | - | 现代图标库 |
 

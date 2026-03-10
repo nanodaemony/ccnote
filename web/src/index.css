@@ -23,33 +23,119 @@ body {
   color: #333;
 }
 
-/* Toast UI Editor - Ensure proper display */
-.toastui-editor-defaultUI {
-  display: flex;
-  flex-direction: column;
-  height: 100% !important;
+/* Toast UI Editor - Theme Variables Override */
+/* 使用 div 前缀增加选择器优先级 */
+div.nanonote-themed .toastui-editor-defaultUI {
   border: none !important;
 }
 
-.toastui-editor-defaultUI-toolbar {
-  flex-shrink: 0;
+div.nanonote-themed .toastui-editor-defaultUI-toolbar {
   background-color: #f9fafb !important;
   border-bottom: 1px solid #e5e7eb !important;
 }
 
-.toastui-editor-main {
-  flex: 1;
-  overflow: hidden;
+/* WYSIWYG Editor Content Area - Apply Theme Variables */
+div.nanonote-themed .toastui-editor-ww-container {
+  background-color: var(--nn-color-background, #ffffff) !important;
 }
 
-.toastui-editor-ww-container {
-  background-color: #fff !important;
-  height: 100% !important;
+/* 内容区域 - 使用更高优先级选择器 */
+div.nanonote-themed .toastui-editor-ww-container .toastui-editor-contents {
+  font-family: var(--nn-font-body, system-ui) !important;
+  font-size: var(--nn-font-size-base, 16px) !important;
+  color: var(--nn-color-text, #333333) !important;
+  background-color: var(--nn-color-background, #ffffff) !important;
+  padding-left: var(--nn-margin-left, 40px) !important;
+  padding-right: var(--nn-margin-right, 40px) !important;
 }
 
-.toastui-editor-md-container {
-  background-color: #fff !important;
-  height: 100% !important;
+/* 针对编辑器内部 p 标签的颜色 - 使用最高优先级 */
+div.nanonote-themed .toastui-editor-ww-container .toastui-editor-contents > div > p,
+div.nanonote-themed .toastui-editor-ww-container .toastui-editor-contents p,
+div.nanonote-themed .toastui-editor-ww-container .toastui-editor-contents > div,
+div.nanonote-themed .toastui-editor-ww-container .toastui-editor-contents [data-node-type="paragraph"],
+div.nanonote-themed .toastui-editor-contents .ProseMirror p {
+  color: var(--nn-color-text, #333333) !important;
+}
+
+/* 编辑器根元素颜色 */
+div.nanonote-themed .toastui-editor-ww-container .toastui-editor-contents {
+  color: var(--nn-color-text, #333333) !important;
+}
+
+/* 针对 Toast UI Editor 内部的所有文本元素 */
+div.nanonote-themed .toastui-editor-ww-container * {
+  color: inherit;
+}
+
+/* 特别针对编辑器内容区的颜色 */
+div.nanonote-themed .toastui-editor-ww-container .toastui-editor-contents,
+div.nanonote-themed .toastui-editor-ww-container .ProseMirror {
+  color: var(--nn-color-text, #333333) !important;
+}
+
+/* 针对编辑器内部 span 和文本节点 */
+div.nanonote-themed .toastui-editor-ww-container .toastui-editor-contents span,
+div.nanonote-themed .toastui-editor-ww-container .toastui-editor-contents div {
+  color: inherit;
+}
+
+/* Headings */
+div.nanonote-themed .toastui-editor-ww-container .toastui-editor-contents h1 {
+  font-size: var(--nn-font-size-h1, 24px) !important;
+  color: var(--nn-color-heading, #1a1a1a) !important;
+  margin-bottom: var(--nn-spacing-paragraph, 16px) !important;
+}
+
+div.nanonote-themed .toastui-editor-ww-container .toastui-editor-contents h2 {
+  font-size: var(--nn-font-size-h2, 20.8px) !important;
+  color: var(--nn-color-heading, #1a1a1a) !important;
+  margin-bottom: var(--nn-spacing-paragraph, 16px) !important;
+}
+
+div.nanonote-themed .toastui-editor-ww-container .toastui-editor-contents h3 {
+  font-size: var(--nn-font-size-h3, 17.6px) !important;
+  color: var(--nn-color-heading, #1a1a1a) !important;
+  margin-bottom: var(--nn-spacing-paragraph, 16px) !important;
+}
+
+div.nanonote-themed .toastui-editor-ww-container .toastui-editor-contents h4 {
+  font-size: var(--nn-font-size-h4, 16px) !important;
+  color: var(--nn-color-heading, #1a1a1a) !important;
+  margin-bottom: var(--nn-spacing-paragraph, 16px) !important;
+}
+
+div.nanonote-themed .toastui-editor-ww-container .toastui-editor-contents h5 {
+  font-size: var(--nn-font-size-h5, 14.4px) !important;
+  color: var(--nn-color-heading, #1a1a1a) !important;
+  margin-bottom: var(--nn-spacing-paragraph, 16px) !important;
+}
+
+div.nanonote-themed .toastui-editor-ww-container .toastui-editor-contents h6 {
+  font-size: var(--nn-font-size-h6, 13.6px) !important;
+  color: var(--nn-color-heading, #1a1a1a) !important;
+  margin-bottom: var(--nn-spacing-paragraph, 16px) !important;
+}
+
+/* Paragraphs */
+div.nanonote-themed .toastui-editor-ww-container .toastui-editor-contents p {
+  margin-bottom: var(--nn-spacing-paragraph, 16px) !important;
+  line-height: var(--nn-line-height, 1.6) !important;
+  text-indent: var(--nn-indent, 0) !important;
+}
+
+/* Links */
+div.nanonote-themed .toastui-editor-ww-container .toastui-editor-contents a {
+  color: var(--nn-color-link, #0066cc) !important;
+}
+
+/* Code Blocks */
+div.nanonote-themed .toastui-editor-ww-container .toastui-editor-contents pre {
+  font-family: var(--nn-font-code, monospace) !important;
+}
+
+div.nanonote-themed .toastui-editor-ww-container .toastui-editor-contents code {
+  font-family: var(--nn-font-code, monospace) !important;
 }
 
 /* Scrollbar styles */
@@ -69,4 +155,49 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #999;
+}
+
+/* Color picker styles */
+input[type="color"] {
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+input[type="color"]::-webkit-color-swatch {
+  border: none;
+}
+
+/* Range slider styles */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  background: #e5e7eb;
+  border-radius: 2px;
+  outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: #3b82f6;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  background: #2563eb;
 }

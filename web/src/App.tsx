@@ -3,10 +3,15 @@ import { Layout } from './components/Layout';
 import { KnowledgeBaseSelector } from './components/KnowledgeBaseSelector';
 import { NoteList } from './components/NoteList';
 import { MarkdownEditor } from './components/MarkdownEditor';
+import { SettingsModal } from './components/SettingsModal';
 import { useAppStore } from './stores/appStore';
 import { useConfigStore } from './stores/appStore';
 import { scanKnowledgeBase, readNote, writeNote } from './utils/fileSystem';
-import { FileText, AlertCircle } from 'lucide-react';
+import { loadThemeConfig, saveKnowledgeBaseConfig, createDefaultConfig, updateThemeConfig } from './utils/config';
+import { injectThemeStyles } from './utils/theme';
+import type { ThemeConfig } from './types/theme';
+import { DEFAULT_THEME } from './types/theme';
+import { FileText, AlertCircle, Settings } from 'lucide-react';
 
 function App() {
   const {
@@ -14,11 +19,13 @@ function App() {
     selectedNote,
     editorContent,
     hasUnsavedChanges,
+    themeConfig,
     setSelectedNote,
     setEditorContent,
     setHasUnsavedChanges,
     setNotes,
     setNoteTree,
+    setThemeConfig,
     error,
     setError,
     isLoading,
@@ -27,6 +34,7 @@ function App() {
 
   const { config } = useConfigStore();
   const [saveTimeout, setSaveTimeout] = useState<ReturnType<typeof setTimeout> | null>(null);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   // 尝试恢复上次打开的知识库
   useEffect(() => {
@@ -35,6 +43,50 @@ function App() {
     // 注意：由于浏览器安全限制，无法自动恢复 FileSystemDirectoryHandle
     // 用户需要重新选择知识库
   }, [config]);
+
+  // 加载知识库时读取主题配置
+  useEffect(() => {
+    const loadConfig = async () => {
+      if (!currentKnowledgeBase?.handle) {
+        // 如果没有知识库，使用默认主题
+        setThemeConfig(DEFAULT_THEME);
+        return;
+      }
+
+      try {
+        const theme = await loadThemeConfig(currentKnowledgeBase.handle);
+        setThemeConfig(theme);
+      } catch (err) {
+        console.error('加载主题配置失败:', err);
+        // 失败时使用默认主题
+        setThemeConfig(DEFAULT_THEME);
+      }
+    };
+
+    loadConfig();
+  }, [currentKnowledgeBase?.handle?.name]); // 只在知识库变化时执行
+
+  // 主题配置变化时应用样式
+  useEffect(() => {
+    if (themeConfig) {
+      injectThemeStyles(themeConfig);
+    }
+  }, [themeConfig]);
+
+  // 处理主题变更
+  const handleThemeChange = useCallback(async (newTheme: ThemeConfig) => {
+    setThemeConfig(newTheme);
+
+    if (currentKnowledgeBase?.handle) {
+      try {
+        const currentConfig = createDefaultConfig();
+        const newConfig = updateThemeConfig(currentConfig, newTheme);
+        await saveKnowledgeBaseConfig(currentKnowledgeBase.handle, newConfig);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : '保存主题配置失败');
+      }
+    }
+  }, [currentKnowledgeBase, setThemeConfig, setError]);
 
   // 加载笔记内容
   const loadNoteContent = useCallback(async (note: typeof selectedNote) => {
@@ -108,7 +160,18 @@ function App() {
         <FileText className="text-blue-600" size={20} />
         <h1 className="font-semibold text-gray-800">NanoNote</h1>
       </div>
-      <KnowledgeBaseSelector />
+      <div className="flex items-center gap-2">
+        {currentKnowledgeBase && (
+          <button
+            onClick={() => setIsSettingsOpen(true)}
+            className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+            title="设置"
+          >
+            <Settings size={18} />
+          </button>
+        )}
+        <KnowledgeBaseSelector />
+      </div>
     </div>
   );
 
@@ -154,7 +217,7 @@ function App() {
                 )}
               </div>
             </div>
-            <div className="flex-1 h-[calc(100%-40px)]">
+            <div className="flex-1 h-[calc(100%-40px)] nanonote-themed">
               <MarkdownEditor
                 content={editorContent}
                 onChange={handleEditorChange}
@@ -184,10 +247,21 @@ function App() {
                 <li>• 树形/列表双视图切换</li>
                 <li>• 自动保存到本地文件</li>
                 <li>• 纯本地存储，隐私安全</li>
+                <li>• 自定义文档样式</li>
               </ul>
             </div>
           </div>
         </div>
+      )}
+
+      {/* 设置弹窗 */}
+      {currentKnowledgeBase && (
+        <SettingsModal
+          isOpen={isSettingsOpen}
+          onClose={() => setIsSettingsOpen(false)}
+          theme={themeConfig}
+          onThemeChange={handleThemeChange}
+        />
       )}
     </div>
   );
