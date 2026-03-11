@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useState } from 'react';
+import { useEffect, useCallback, useState, useRef } from 'react';
 import { Layout } from './components/Layout';
 import { KnowledgeBaseSelector } from './components/KnowledgeBaseSelector';
 import { NoteList } from './components/NoteList';
@@ -33,8 +33,30 @@ function App() {
   } = useAppStore();
 
   const { config } = useConfigStore();
-  const [saveTimeout, setSaveTimeout] = useState<ReturnType<typeof setTimeout> | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+  // 使用 ref 来存储保存超时和当前笔记引用
+  const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const currentNoteRef = useRef(selectedNote);
+  const editorContentRef = useRef(editorContent);
+
+  // 同步 ref
+  useEffect(() => {
+    currentNoteRef.current = selectedNote;
+  }, [selectedNote]);
+
+  useEffect(() => {
+    editorContentRef.current = editorContent;
+  }, [editorContent]);
+
+  // 清理定时器
+  useEffect(() => {
+    return () => {
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+      }
+    };
+  }, []);
 
   // 尝试恢复上次打开的知识库
   useEffect(() => {
@@ -64,7 +86,7 @@ function App() {
     };
 
     loadConfig();
-  }, [currentKnowledgeBase?.handle?.name]); // 只在知识库变化时执行
+  }, [currentKnowledgeBase?.handle?.name, setThemeConfig]);
 
   // 主题配置变化时应用样式
   useEffect(() => {
@@ -88,6 +110,27 @@ function App() {
     }
   }, [currentKnowledgeBase, setThemeConfig, setError]);
 
+  // 保存当前笔记
+  const saveCurrentNote = useCallback(async () => {
+    const note = currentNoteRef.current;
+    const content = editorContentRef.current;
+    const kbHandle = currentKnowledgeBase?.handle;
+
+    if (!note || !kbHandle || !hasUnsavedChanges) return;
+
+    try {
+      await writeNote(kbHandle, note.path, content);
+      setHasUnsavedChanges(false);
+
+      // 更新笔记修改时间
+      const { notes: newNotes, tree: newTree } = await scanKnowledgeBase(kbHandle);
+      setNotes(newNotes);
+      setNoteTree(newTree);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '保存失败');
+    }
+  }, [currentKnowledgeBase, hasUnsavedChanges, setHasUnsavedChanges, setNotes, setNoteTree, setError]);
+
   // 加载笔记内容
   const loadNoteContent = useCallback(async (note: typeof selectedNote) => {
     if (!note || !currentKnowledgeBase?.handle) return;
@@ -105,15 +148,21 @@ function App() {
   }, [currentKnowledgeBase, setEditorContent, setHasUnsavedChanges, setError, setIsLoading]);
 
   // 处理笔记选择
-  const handleSelectNote = useCallback((note: typeof selectedNote) => {
-    if (hasUnsavedChanges && selectedNote) {
-      // TODO: 询问是否保存
+  const handleSelectNote = useCallback(async (note: typeof selectedNote) => {
+    // 先保存当前笔记（如果有更改）
+    if (hasUnsavedChanges && currentNoteRef.current) {
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+        saveTimeoutRef.current = null;
+      }
+      await saveCurrentNote();
     }
+
     setSelectedNote(note);
     if (note) {
       loadNoteContent(note);
     }
-  }, [hasUnsavedChanges, selectedNote, setSelectedNote, loadNoteContent]);
+  }, [hasUnsavedChanges, setSelectedNote, loadNoteContent, saveCurrentNote]);
 
   // 处理编辑器内容变化（自动保存）
   const handleEditorChange = useCallback((content: string) => {
@@ -121,37 +170,16 @@ function App() {
     setHasUnsavedChanges(true);
 
     // 防抖保存
-    if (saveTimeout) {
-      clearTimeout(saveTimeout);
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
     }
 
-    if (selectedNote && currentKnowledgeBase?.handle) {
-      const timeout = setTimeout(async () => {
-        try {
-          await writeNote(currentKnowledgeBase.handle!, selectedNote.path, content);
-          setHasUnsavedChanges(false);
-
-          // 更新笔记修改时间
-          const { notes: newNotes, tree: newTree } = await scanKnowledgeBase(currentKnowledgeBase.handle!);
-          setNotes(newNotes);
-          setNoteTree(newTree);
-        } catch (err) {
-          setError(err instanceof Error ? err.message : '保存失败');
-        }
+    if (currentNoteRef.current && currentKnowledgeBase?.handle) {
+      saveTimeoutRef.current = setTimeout(() => {
+        saveCurrentNote();
       }, 2000);
-
-      setSaveTimeout(timeout);
     }
-  }, [selectedNote, currentKnowledgeBase, setEditorContent, setHasUnsavedChanges, setError, setNotes, setNoteTree, saveTimeout]);
-
-  // 清理定时器
-  useEffect(() => {
-    return () => {
-      if (saveTimeout) {
-        clearTimeout(saveTimeout);
-      }
-    };
-  }, [saveTimeout]);
+  }, [currentKnowledgeBase, setEditorContent, setHasUnsavedChanges, saveCurrentNote]);
 
   // Header 内容
   const header = (
